@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package preview.v1;
+
+import "authority/hop/v1/policy.proto";
+
+service ShortlistService {
+  rpc ListCandidates(ListCandidatesRequest) returns (ListCandidatesResponse) {
+    option (authority.hop.v1.policy) = {requires: [{resource_kind: "preview.candidates", actions: ["read"]}]};
+  }
+}
+
+message ListCandidatesRequest {
+  string role = 1;
+  optional int32 minimum = 2;
+}
+
+message Candidate {
+  string name = 1;
+  string role = 2;
+  int32 rating = 3;
+}
+
+message ListCandidatesResponse {
+  repeated Candidate items = 1;
+  repeated string roles = 2;
+  int32 total = 3;
+}

@@ -1,0 +1,32 @@
+schema: codefly/module-package/v1
+kind: module-package
+id: codefly/preview
+version: 0.0.0
+minimum-codefly-version: ">=0.1.274-0 <1.0.0"
+artifact-roots: [contracts, services]
+contracts:
+  composition: ">=1.0.0 <2.0.0"
+services:
+  - name: backend
+    endpoints: [rest]
+    api-contracts:
+      - endpoint: rest
+        kind: openapi
+        package: FastAPI
+        path: contracts/api/backend/rest/openapi.json
+        digest: sha256:e74e25aea696fb5445cc33f9ee86b1ed50a2d1dd0c39a55612e64a06e9d11041
+  - name: web
+    endpoints: [http]
+  - name: shortlist
+    endpoints: [grpc, connect]
+    api-contracts:
+      - endpoint: grpc
+        kind: protobuf
+        package: preview.v1
+        path: contracts/api/shortlist/grpc/contract.binpb
+        digest: sha256:25c171d7884ea559c678a6c70e676330f97cb8327bf8970ec66bfa89cfe49f72
+      - endpoint: connect
+        kind: protobuf
+        package: preview.v1
+        path: contracts/api/shortlist/connect/contract.binpb
+        digest: sha256:25c171d7884ea559c678a6c70e676330f97cb8327bf8970ec66bfa89cfe49f72

@@ -1,0 +1,14 @@
+**/.venv/
+**/.cache/
+**/.codefly/
+**/*.secret.env
+**/node_modules/
+**/.next/
+codefly.local*.yaml
+configurations/local/fixture-composition.yaml
+codefly.local.resolved.yaml
+codefly.local.yaml
+
+/modules/preview/services/*/builder/
+/modules/preview/packages/solution-runtime/
+/modules/preview/services/*/build-recipes/

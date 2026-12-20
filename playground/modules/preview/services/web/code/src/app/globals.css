@@ -1,0 +1,163 @@
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	background: #f6f8fa;
+	color: #172b36;
+	font:
+		15px system-ui,
+		sans-serif;
+}
+header,
+.filters,
+button,
+td div {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+header {
+	background: #102f37;
+	color: white;
+	padding: 19px 6%;
+	font-size: 19px;
+	font-weight: 650;
+}
+header svg {
+	color: #72dec2;
+}
+small {
+	margin-left: auto;
+	font-size: 13px;
+	color: #cbdfdd;
+	font-weight: 500;
+}
+main {
+	width: min(920px, 94%);
+	margin: 6vh auto;
+}
+.label,
+th {
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 1px;
+	color: #566976;
+	font-weight: 650;
+}
+h1 {
+	font-size: 36px;
+	letter-spacing: -1px;
+	margin: 6px 0 24px;
+}
+section {
+	background: white;
+	border: 1px solid #dfe5eb;
+	border-radius: 16px;
+	overflow: hidden;
+	box-shadow: 0 4px 14px #172b3607;
+}
+.filters {
+	flex-wrap: wrap;
+	padding: 20px 24px;
+	gap: 16px;
+	align-items: end;
+}
+label {
+	font-weight: 600;
+	font-size: 13px;
+}
+select,
+button {
+	cursor: pointer;
+	border: 1px solid #d5dee3;
+	border-radius: 8px;
+	color: inherit;
+	background: white;
+	padding: 0 12px;
+	height: 40px;
+	font: 500 14px system-ui;
+}
+select {
+	display: block;
+	margin-top: 6px;
+	min-width: 165px;
+}
+button,
+a {
+	color: #006956;
+}
+button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+span {
+	margin-left: auto;
+	line-height: 40px;
+	color: #566976;
+}
+table {
+	width: 100%;
+	border-collapse: collapse;
+	text-align: left;
+}
+td,
+th {
+	border-top: 1px solid #e9edf1;
+	padding: 15px 24px;
+}
+th {
+	background: #f8fafb;
+}
+td:first-child {
+	font-weight: 600;
+}
+i {
+	display: inline-grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	margin-right: 14px;
+	border-radius: 50%;
+	background: #d9f4ec;
+	color: #236351;
+	font: 600 13px system-ui;
+}
+tr:nth-child(even) i {
+	background: #e7e7fa;
+	color: #515395;
+}
+td div {
+	gap: 3px;
+}
+p[role] {
+	text-align: center;
+	padding: 40px;
+}
+p button {
+	margin: 16px auto;
+}
+@media (max-width: 620px) {
+	i {
+		display: none;
+	}
+	td,
+	th {
+		padding: 14px 7px;
+		font-size: 12px;
+	}
+	.filters {
+		gap: 8px;
+		padding: 14px;
+	}
+	select {
+		min-width: 0;
+		width: 137px;
+	}
+	main {
+		margin: 24px auto;
+	}
+	td div {
+		gap: 0;
+	}
+}

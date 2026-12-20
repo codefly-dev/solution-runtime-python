@@ -1,0 +1,15 @@
+schema_version: codefly.solution-manifest/v1
+protocol_version: codefly.solution/v1
+agent:
+    publisher: codefly.dev
+    kind: codefly:solution
+    name: solution-generic
+    version: 0.0.1
+api:
+    exposes:
+        - id: rest
+          protocol: http
+    consumes: []
+lifecycle:
+    package: true
+    render: true

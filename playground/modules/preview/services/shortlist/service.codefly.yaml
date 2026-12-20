@@ -1,0 +1,43 @@
+name: shortlist
+version: 0.0.0
+agent:
+    kind: codefly:service
+    name: python-connect
+    version: 0.0.2
+    publisher: codefly.dev
+endpoints:
+    - name: grpc
+      visibility: internal
+      health:
+        readiness:
+            kind: transport
+    - name: connect
+      visibility: internal
+      health:
+        readiness:
+            kind: http
+            path: /ready
+            statuses:
+                - "200"
+        liveness:
+            kind: transport
+        startup:
+            kind: transport
+            period: 2s
+            failure-threshold: 30
+spec:
+    docker-image: ""
+    hot-reload: true
+    public-endpoint: false
+    python-version: ""
+    source-dir: ""
+workspace-configuration-dependencies:
+    - authority
+    - internal-transport
+service-dependencies:
+    - name: local
+      module: authority
+      kind: external
+      endpoints:
+        - name: grpc
+module-identity: true

@@ -1,0 +1,21 @@
+kind: module
+name: preview
+service-entry: backend
+interface:
+    endpoints:
+        - service: backend
+          endpoint: rest
+          visibility: internal
+        - service: web
+          endpoint: http
+          visibility: public
+        - service: shortlist
+          endpoint: grpc
+          visibility: internal
+        - service: shortlist
+          endpoint: connect
+          visibility: internal
+services:
+    - name: backend
+    - name: web
+    - name: shortlist

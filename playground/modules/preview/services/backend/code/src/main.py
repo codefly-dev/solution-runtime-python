@@ -1,0 +1,94 @@
+import os
+
+from codefly_sdk import codefly
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from src import hop
+
+
+def _service_manifest_reachable() -> bool:
+    # codefly.init() walks parent directories for service.codefly.yaml but does
+    # not stop at the filesystem root, so it loops forever when the manifest is
+    # absent (e.g. tests running against an isolated source snapshot). Only init
+    # when the manifest is actually reachable; runtime config is otherwise
+    # supplied through CODEFLY__* environment variables.
+    directory = os.getcwd()
+    while True:
+        if os.path.isfile(os.path.join(directory, "service.codefly.yaml")):
+            return True
+        parent = os.path.dirname(directory)
+        if parent == directory:
+            return False
+        directory = parent
+
+if _service_manifest_reachable():
+    codefly.init()
+
+# What the shutdown handler closes: the channel the verifier reads the
+# authority's keys over, and the store it reserves admissions in.
+_close_admission = None
+
+app = FastAPI()
+
+# Every call this app serves is admitted by the authority's hop (src/hop.py),
+# and NOT by a line in this file: `codefly_hop_entry.py` is the module uvicorn
+# serves, and it wraps this app in `src.hop.HopAdmission` itself. The codefly
+# agent writes that module and rewrites it on every start, so the admission is
+# not something an edit here can remove, and there is no switch to turn it off.
+# /health and /ready are the only paths it lets through unauthenticated, plus a
+# browser's CORS preflight, which the CORS layer below answers with headers
+# alone — the hop signs no admission for one.
+
+# CORS will be done properly in next release
+origins = [
+    "*",
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.on_event("startup")
+async def _build_admission():
+    # Registered before every other startup handler, so no listener in this
+    # process starts before the verifier is built. It raises, and the process
+    # refuses to start, when an input is missing.
+    global _close_admission
+
+    _close_admission = await hop.build()
+
+# Initialize configuration before importing routes or user-provided plugins.
+# Routes
+from src.admin.router import router as admin
+
+app.include_router(admin)
+
+# Plugins
+from src.plugins.registry import plugins
+
+for plugin in plugins:
+    app.include_router(plugin.router, prefix=plugin.prefix, tags=plugin.tags)
+    if plugin.startup:
+        app.add_event_handler("startup", plugin.startup)
+    if plugin.shutdown:
+        app.add_event_handler("shutdown", plugin.shutdown)
+
+@app.on_event("shutdown")
+async def _close_admission_last():
+    # Registered after every other shutdown handler, so a listener still has its
+    # verifier while it is stopping.
+    if _close_admission is not None:
+        await _close_admission()
+
+if __name__ == "__main__":
+    import uvicorn
+
+    # The agent's entry, never this module's `app`: the hop's admission is
+    # verified there, so running `app` directly would serve every route
+    # unadmitted. `codefly run service` launches exactly this entry.
+    uvicorn.run("codefly_hop_entry:app")
+
