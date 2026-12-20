@@ -1,0 +1,26 @@
+name: playground
+layout: modules
+modules:
+    - name: preview
+    - name: authority
+      source: codefly-dev/authority
+      module: modules/authority
+      version: 994297af4705a6343b418c90bb85ab8746c61174
+module-resolution:
+    authority: git
+environments:
+    - name: local
+      fixture: local
+      host:
+        coordinate: codefly/local/authority
+        component: authority
+        domain: local
+        audience: https://authority.local.test
+        trust_domain: authority.local
+        delivery: authority/local/grpc
+      service-secrets:
+        generate:
+            - scope: service
+              configuration: hop-signing
+              services: [authority/hop]
+              keys: [SEED]

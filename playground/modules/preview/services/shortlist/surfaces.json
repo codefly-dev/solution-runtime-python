@@ -1,0 +1,4 @@
+{
+  "grpc": [{"name":"ShortlistService","fullName":"preview.v1.ShortlistService","procedures":["/preview.v1.ShortlistService/ListCandidates"]}],
+  "connect": [{"name":"ShortlistService","fullName":"preview.v1.ShortlistService","procedures":["/preview.v1.ShortlistService/ListCandidates"]}]
+}

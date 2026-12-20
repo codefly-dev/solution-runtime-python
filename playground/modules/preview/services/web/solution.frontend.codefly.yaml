@@ -1,0 +1,5 @@
+title: Python preview
+order: 90
+bundled:
+    package: preview
+    export: Page

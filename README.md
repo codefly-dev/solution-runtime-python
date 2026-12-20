@@ -56,3 +56,16 @@ The facade generator is moving into codefly's proto companion (Python, Go and Ty
 ### Migrating from `solution-sdk`
 
 The old `solution-sdk` CLI and its `solution-sdk.yaml` (`source.repo/ref/subdir`) are deprecated. `solution-sdk sync` is now a shim: with a `solution.codefly.yaml` present, it runs `codefly sync solution-sdk --language python`; otherwise it runs the legacy fetch-and-vendor path once, under a deprecation warning. Move each `dependencies:` entry into `api.consumes` (the `source:` block is dropped — contracts come from the composed module package) and delete `solution-sdk.yaml`. The legacy path and the `solution-runtime[sdk]` extra are removed in the next minor.
+
+## Run the sample solution
+
+The [Shortlist playground](playground/README.md) uses an optional FastAPI
+capabilities router, a Connect service and a Next.js client behind Authority.
+Install `solution-runtime[fastapi]` to use `solution_runtime.fastapi.solution_router`.
+The caller supplies the admission layer. Mounting the router alone does not
+verify identity or permissions.
+
+## Contributing changes
+
+Reuse the shared API or UI primitive and fix gaps at the owning layer.
+See [Upstream first](AGENTS.md#upstream-first) for implementation and verification.

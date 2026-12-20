@@ -1,0 +1,34 @@
+schema: codefly/module-contract/v1
+principal: preview
+installation_role: solution
+owner_aware: true
+scope_ceilings:
+    - resource_kind: preview.candidates
+      actions: [read]
+      shared: true
+namespaces: []
+queues: []
+roles:
+    - name: solution
+    - name: user
+      scopes:
+          - resource_kind: preview.candidates
+            actions: [read]
+    - name: admin
+      scopes:
+          - resource_kind: preview.candidates
+            actions: [read]
+bindings: []
+destinations:
+    - id: backend-rest
+      service: backend
+      endpoint: rest
+      kind: module
+    - id: shortlist-grpc
+      service: shortlist
+      endpoint: grpc
+      kind: module
+    - id: shortlist-connect
+      service: shortlist
+      endpoint: connect
+      kind: module

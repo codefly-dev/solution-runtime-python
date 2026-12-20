@@ -1,0 +1,43 @@
+name: backend
+version: 0.0.0
+agent:
+    kind: codefly:service
+    name: python-fastapi
+    version: 0.0.131
+    publisher: codefly.dev
+endpoints:
+    - name: rest
+      visibility: internal
+      exposure: none
+      health:
+        readiness:
+            kind: http
+            path: /ready
+            statuses:
+                - "200"
+        liveness:
+            kind: transport
+        startup:
+            kind: transport
+            period: 2s
+            failure-threshold: 30
+spec:
+    connect-endpoint: false
+    docker-image: ""
+    grpc-server:
+        enabled: false
+        proto: ""
+    hot-reload: true
+    public-endpoint: true
+    python-version: ""
+    source-dir: ""
+workspace-configuration-dependencies:
+    - authority
+    - internal-transport
+service-dependencies:
+    - name: local
+      module: authority
+      kind: external
+      endpoints:
+        - name: grpc
+module-identity: true

@@ -1,0 +1,4 @@
+schema: codefly.dev/authority/fixture-composition/v1
+enforcement:
+  - module: preview
+    profile: hop
