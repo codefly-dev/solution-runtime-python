@@ -1,13 +1,12 @@
 """Check the publication boundary without cloud credentials or a cluster."""
 import importlib.util
-import io
 import json
 import os
 import tempfile
 from pathlib import Path
 import subprocess
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import publish
 import smoke_images
@@ -107,20 +106,45 @@ class PublishTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 publish.check_builder("fixture", "registry.test/project")
 
-    def test_requires_success_and_digest(self):
+    def test_requires_matching_structured_build_result(self):
         digest = "sha256:" + "1" * 64
-        line = "Image digest " + digest
-        for code, result in [(1, line), (0, "no digest"), (0, line)]:
-            proc = MagicMock(stdout=io.StringIO(result))
-            proc.wait.return_value = code
-            with patch("subprocess.Popen") as popen:
-                popen.return_value.__enter__.return_value = proc
-                args = (".", "web", "fixture", "registry.test/project")
-                if code or result != line:
-                    with self.assertRaises((subprocess.CalledProcessError, ValueError)):
-                        publish.build(*args)
+        image = "registry.test/project/preview/web"
+        valid = {"image": image + ":0.0.0", "digest": digest}
+
+        def build(result):
+            def run(cmd, **kwargs):
+                print("#3 Image digest " + digest)
+                if result is None:
+                    print("Pushed web but could not resolve its image digest")
                 else:
-                    self.assertEqual(publish.build(*args), "registry.test/project/preview/web@" + digest)
+                    Path(cmd[cmd.index("--metadata-file") + 1]).write_text(result if isinstance(result, str) else json.dumps(result))
+            with patch("subprocess.run", side_effect=run):
+                return publish.build(".", "web", "fixture", "registry.test/project")
+
+        duplicate = json.dumps(valid)[:-1] + ', "digest": "' + digest + '"}'
+        for bad in [None, {}, duplicate, dict(valid, image=image + ":tag:extra"), dict(valid, image="other/org/web:0.0.0"), dict(valid, digest="latest")]:
+            with self.assertRaises(ValueError):
+                build(bad)
+        self.assertEqual(build(valid), image + "@" + digest)
+        with patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, "build")):
+            with self.assertRaises(subprocess.CalledProcessError):
+                publish.build(".", "web", "fixture", "registry.test/project")
+
+    def test_misleading_log_without_metadata_leaves_no_receipt(self):
+        def run(command, **kwargs):
+            if command[0] == "codefly":
+                print("#3 Image digest sha256:" + "a" * 64)
+                print("Pushed backend but could not resolve its image digest")
+
+        with tempfile.TemporaryDirectory() as directory:
+            receipt = Path(directory) / "receipt.json"
+            args = ["publish.py", "--repository", "example/repo", "--branch", "demo",
+                    "--builder", "fixture", "--registry", "registry.test/project", "--receipt", str(receipt)]
+            with patch("sys.argv", args), patch("publish.verify_source", return_value="a" * 40), \
+                    patch("publish.check_builder"), patch("snapshot.export_tree"), patch("subprocess.run", side_effect=run):
+                with self.assertRaisesRegex(ValueError, "Missing build metadata"):
+                    publish.main()
+            self.assertFalse(receipt.exists())
 
     def test_all_three_images_are_required(self):
         with patch("subprocess.run"), patch("publish.build", side_effect=["a", "b", "c"]) as build:

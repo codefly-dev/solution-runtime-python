@@ -72,19 +72,27 @@ def check_builder(builder, registry):
 def build(workspace, service, builder, registry):
     command = ["codefly", "build", "service", "preview/" + service, "--env", "local",
                "--stand-alone", "--builder", builder, "--org", registry, "--push", "--rebuild"]
-    digest = None
-    with subprocess.Popen(command, cwd=workspace, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT, text=True) as proc:
-        for line in proc.stdout:
-            print(line, end="", flush=True)
-            match = re.search(r"Image digest (sha256:[a-f0-9]{64})\b", line)
-            if match:
-                digest = match[1]
-        if proc.wait():
-            raise subprocess.CalledProcessError(proc.returncode, command)
-    if not digest:
-        raise ValueError(f"Codefly returned no digest for {service}")
-    return f"{registry}/preview/{service}@{digest}"
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("Ambiguous build metadata")
+        return fields
+
+    with tempfile.TemporaryDirectory() as directory:
+        metadata = Path(directory) / "image.json"
+        subprocess.run([*command, "--metadata-file", str(metadata)], cwd=workspace, check=True)
+        if not metadata.is_file() or metadata.is_symlink():
+            raise ValueError(f"Missing build metadata for {service}")
+        result = json.loads(metadata.read_bytes(), object_pairs_hook=unique_fields)
+    expected = f"{registry}/preview/{service}"
+    if not isinstance(result, dict) or set(result) != {"image", "digest"}:
+        raise ValueError("Invalid build metadata")
+    image, digest = result["image"], result["digest"]
+    if not isinstance(image, str) or not re.fullmatch(re.escape(expected) + r":[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}", image):
+        raise ValueError(f"Unexpected image for {service}")
+    if not isinstance(digest, str) or not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
+        raise ValueError(f"Invalid digest for {service}")
+    return f"{expected}@{digest}"
 
 
 def publish(workspace, builder, registry):
@@ -140,10 +148,9 @@ def main():
             source = {"mode": "rehearsal", "tree": args.tree, "documents": args.revision}
         else:
             revision = verify_source(args.repository, args.branch, args.push_source, review, plan, args.published_commit)
-            root = Path(directory)
-            archive = root / "source.tar"
-            subprocess.run(["git", "--no-replace-objects", "archive", "-o", str(archive), revision], cwd=ROOT, check=True)
-            subprocess.run(["tar", "-xf", str(archive)], cwd=root, check=True)
+            from snapshot import export_tree
+            root = Path(directory) / "source"
+            export_tree(ROOT, revision, root)
             source = {"repository": args.repository, "revision": revision}
             if plan:
                 source.update(base=plan["base"], tree=plan["tree"], branch=plan["branch"])

@@ -113,12 +113,19 @@ python3 publish.py --repository "$REPOSITORY" --branch "$BRANCH" \
 ```
 
 The command compares the remote branch with HEAD, rejects uncommitted work
-and builds a Git archive of that exact commit. Codefly runs the FastAPI, Python Connect and
+and builds from the raw Git blobs of that exact commit. Codefly runs the FastAPI, Python Connect and
 Next.js agents with the selected Kubernetes builder, pushes each multi-platform
-image and reports its digest. Only after all three succeed does the command write
+image and reports its digest. Use a Codefly CLI with support for
+`build service --push --metadata-file`. The publisher checks each image name and
+digest against this file and ignores build logs. Older CLIs fail closed. Only after all three succeed does the command write
 the Git revision and digest-pinned image references. A failure can leave the
 first image in the registry. Use a distinct registry prefix per release if
 overwriting the declared service version tag would be unsafe.
+
+This example runs behind the local Authority edge. The backend uses a private
+REST endpoint and the web app runs as a standalone Next.js service.
+`codefly doctor solution preview` rejects this layout for Host installation.
+A successful image receipt does not verify a Host entry point or a federated UI.
 
 By default GitHub access is read-only. Add `--push-source` only after reviewing
 the entire repository and its history for publication. It creates a new branch
@@ -265,7 +272,7 @@ python3 publish.py --repository "$REPOSITORY" --branch "$BRANCH" \
 
 The worker checks the GitHub branch tip before fetching that commit and
 again after comparing the complete tree and sole parent with the plan.
-It builds from an archive without switching branches. The receipt records
+It reads raw Git blobs without switching branches or applying checkout filters. The receipt records
 the base, tree, branch, commit, Documents digest and all three image digests.
 The Git checks do not authenticate an approval. The hosted session and
 the installation still need separate verification.

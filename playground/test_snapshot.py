@@ -98,3 +98,25 @@ class SnapshotTests(unittest.TestCase):
             with patch.dict("os.environ", {"GIT_ALLOW_PROTOCOL": "file"}):
                 with self.assertRaisesRegex(ValueError, "Committed file differs"):
                     publish.verify_source("example/repo", "demo", True, (self.bundle, self.revision))
+
+    def test_template_preserves_raw_blobs_and_rejects_symlinks(self):
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=snapshot.ROOT, text=True).strip()
+
+        script = snapshot.ROOT / "build.sh"
+        script.write_bytes(b"#!/bin/sh\necho hello\n")
+        script.chmod(0o755)
+        git("add", "build.sh")
+        self.tree = git("write-tree")
+        git("config", "core.autocrlf", "true")
+        self.export()
+        restored = self.dest / "build.sh"
+        self.assertEqual(restored.read_bytes(), script.read_bytes())
+        self.assertTrue(restored.stat().st_mode & 0o100)
+        (snapshot.ROOT / "link").symlink_to("build.sh")
+        git("add", "link")
+        self.tree = git("write-tree")
+        self.dest = self.dest.parent / "unsafe"
+        with self.assertRaises(ValueError):
+            self.export()
+        self.assertFalse(self.dest.exists())

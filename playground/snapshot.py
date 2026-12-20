@@ -1,5 +1,6 @@
 """Materialize the reviewed Shortlist sources in a fresh, trusted Git template."""
 import argparse
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -47,23 +48,38 @@ def reviewed(bundle, revision):
     return files
 
 
+def export_tree(repository, revision, destination):
+    """Read raw objects so Git attributes and checkout settings cannot rewrite reviewed bytes."""
+    git = ["git", "--no-replace-objects"]
+    entries = subprocess.check_output([*git, "ls-tree", "-rz", "--full-tree", revision], cwd=repository)
+    destination.mkdir()
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        info, name = entry.split(b"\t", 1)
+        mode, kind, oid = info.split()
+        if kind != b"blob" or mode not in (b"100644", b"100755"):
+            raise ValueError("Template must contain only regular files and directories")
+        if any(part in (b"", b".", b"..", b".git") for part in name.lower().split(b"/")):
+            raise ValueError("Invalid template path")
+        path = destination / os.fsdecode(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as output:
+            subprocess.run([*git, "cat-file", "blob", oid], cwd=repository, stdout=output, check=True)
+        path.chmod(int(mode, 8) & 0o777)
+
+
 def materialize(bundle, revision, tree, destination):
     files = reviewed(bundle, revision)
     if not re.fullmatch("[a-f0-9]{40}|[a-f0-9]{64}", tree):
         raise ValueError("Provide a full trusted Git tree ID")
-    if subprocess.check_output(["git", "cat-file", "-t", tree], cwd=ROOT).strip() != b"tree":
+    if subprocess.check_output(["git", "--no-replace-objects", "cat-file", "-t", tree], cwd=ROOT).strip() != b"tree":
         raise ValueError("Expected a Git tree")
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
-        archive = Path(tmp) / "template.tar"
-        subprocess.run(["git", "archive", "-o", str(archive), tree], cwd=ROOT, check=True)
-        import tarfile
-        with tarfile.open(archive) as tar:
-            if any(not (m.isfile() or m.isdir()) for m in tar):
-                raise ValueError("Template must contain only files and directories")
-            source = Path(tmp) / "source"
-            tar.extractall(source, filter="data")
+        source = Path(tmp) / "source"
+        export_tree(ROOT, tree, source)
         module = source / "playground/modules/preview"
         for name, text in files.items():
             target = module / name
